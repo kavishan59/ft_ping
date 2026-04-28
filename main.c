@@ -36,7 +36,7 @@ int calculate_checksum(void *addr, int length){
 int dns_resolve_and_create_socket(char *hostname, struct addrinfo **peer_address){
   struct addrinfo hints;
   memset(&hints, 0, sizeof(hints));
-  hints.ai_socktype = SOCK_RAW;
+  hints.ai_socktype = 0;
 
   if (getaddrinfo(hostname,0,&hints,peer_address)){
     printf("getaddrinfo() failed. (%d)",errno);
@@ -87,10 +87,10 @@ int main(int argc, char *argv[])
   gettimeofday(&tv, 0);
   memcpy(payload, &tv, sizeof(tv));
 
-  icmp->checksum = calculate_checksum(icmp, 8);
+  icmp->checksum = calculate_checksum(icmp, 64);
 
   //send packet
-  int bytes_sent = sendto(socket_peer, packet, 28, 0, peer_address->ai_addr, peer_address->ai_addrlen);
+  int bytes_sent = sendto(socket_peer, packet, 64, 0, peer_address->ai_addr, peer_address->ai_addrlen);
   if (bytes_sent < 0){
     printf("sendto() failed. (%d)", errno);
     freeaddrinfo(peer_address);
@@ -123,6 +123,7 @@ int main(int argc, char *argv[])
     //calcul rtt
     struct timeval *sent = (struct timeval *)(read + 28);
     struct timeval now;
+    gettimeofday(&now, 0);
     double rtt = (now.tv_sec - sent->tv_sec) * 1000.0 + (now.tv_usec - sent->tv_usec) / 1000.0;
 
     //convert ip to be human readable.
